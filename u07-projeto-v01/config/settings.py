@@ -23,6 +23,7 @@ INSTALLED_APPS = [
     "produtos",
     "pedidos",
     "dashboard",
+    "import_export",
 
     "django.contrib.admin",
     "django.contrib.auth",
