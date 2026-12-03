@@ -12,10 +12,15 @@ class Command(BaseCommand):
         parser.add_argument(
             '--planilha',
             action='store_true',
-            help='Importa dados de um arquivo importar.csv em vez de usar os dados fixos.',
+            help='Importa dados de um arquivo importar.csv.',
         )
 
     def handle(self, *args, **options):
+        # TRAVA DE SEGURANÇA: Impede rodar em produção
+        if not settings.DEBUG:
+            self.stdout.write(self.style.ERROR("🚫 ERRO FATAL: Este comando só pode ser rodado em ambiente de desenvolvimento (DEBUG=True)."))
+            return
+
         self.stdout.write(self.style.WARNING("Limpando banco de dados..."))
         Elevador.objects.all().delete()
 
@@ -33,7 +38,6 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.WARNING("🔄 Lendo planilha e cadastrando elevadores..."))
         contador = 0
-        
         pasta_fotos = os.path.join(settings.BASE_DIR, 'core', 'static', 'core', 'img', 'seed')
 
         with open(caminho_csv, mode='r', encoding='utf-8') as arquivo:
@@ -52,10 +56,8 @@ class Command(BaseCommand):
                         ativo=True
                     )
 
-                    # Regra da imagem: se a planilha indicar uma foto, usa ela. Senão, usa o placeholder.
                     nome_arquivo = linha.get('arquivo_imagem')
                     arquivo_para_salvar = nome_arquivo if nome_arquivo else "elevador-placeholder.png"
-                    
                     caminho_foto = os.path.join(pasta_fotos, arquivo_para_salvar)
                     
                     if os.path.exists(caminho_foto):
@@ -69,7 +71,7 @@ class Command(BaseCommand):
                     self.stdout.write(self.style.SUCCESS(f"  [+] Importado: {elevador.nome}"))
                 
                 except Exception as e:
-                    self.stdout.write(self.style.ERROR(f"  [!] Erro na linha {linha.get('nome', 'Desconhecido')}: {e}"))
+                    self.stdout.write(self.style.ERROR(f"  [!] Erro na linha {linha.get('nome', '?')}: {e}"))
 
         self.stdout.write(self.style.SUCCESS(f"🎉 Finalizado! {contador} elevadores importados da planilha."))
 
@@ -100,9 +102,7 @@ class Command(BaseCommand):
                     ativo=True
                 )
 
-                # REGRA DO PLACEHOLDER: Se não tiver foto, usa o placeholder
                 arquivo_para_salvar = dados["foto"] if dados["foto"] else "elevador-placeholder.png"
-                
                 caminho_foto = os.path.join(pasta_fotos, arquivo_para_salvar)
                 
                 if os.path.exists(caminho_foto):
